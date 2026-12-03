@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Soukala · Investis local, partage les revenus</title>
+<meta name="theme-color" content="#1F4D3A"><link rel="manifest" href="manifest.json"><link rel="icon" href="assets/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/styles/tokens.css"><link rel="stylesheet" href="src/styles/base.css">
+</head>
+<body>
+<main id="app" tabindex="-1" aria-live="polite"></main>
+<nav class="tabs" aria-label="Navigation principale">
+<a href="#/projets">Projets</a><a href="#/portfolio">Portfolio</a>
+<a href="#/investir" class="fab" aria-label="Investir">Investir</a>
+<a href="#/portefeuille">Portefeuille</a><a href="#/profil">Profil</a>
+</nav>
+<script type="module">
+import { route, start } from './src/core/router.js';
+import { get, set } from './src/core/store.js';
+document.documentElement.dataset.theme = get().theme;
+['projets','portfolio','investir','portefeuille','profil'].forEach(p => route('/' + p, () => import('./src/pages/home.js')));
+document.addEventListener('route', e => document.querySelectorAll('nav.tabs a').forEach(a =>
+  a.getAttribute('href') === '#' + e.detail ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+start(document.getElementById('app'));
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+</script>
+</body></html>
