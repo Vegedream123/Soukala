@@ -1,0 +1,6 @@
+-- Schéma de base (tables cœur du grand livre)
+create table public.profiles(id uuid primary key references auth.users on delete cascade, phone text unique, role text not null default 'investor' check (role in ('investor','project_owner','admin')), created_at timestamptz default now());
+create table public.projects(id bigint generated always as identity primary key, owner_id uuid not null references profiles, title text not null, sector text not null, goal int not null check(goal>0), raised int not null default 0, min_ticket int not null check(min_ticket>0), target_yield int not null, status text not null default 'draft' check(status in ('draft','funding','active','completed')));
+create table public.wallets(user_id uuid primary key references profiles, balance int not null default 0 check(balance>=0));
+create table public.wallet_transactions(id bigint generated always as identity primary key, user_id uuid not null references profiles, kind text not null check(kind in ('deposit','invest_lock','dividend_payout','refund','withdrawal')), amount int not null, idempotency_key text unique not null, created_at timestamptz default now());
+create table public.investments(id bigint generated always as identity primary key, user_id uuid not null references profiles, project_id bigint not null references projects, amount int not null check(amount>0));
