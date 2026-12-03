@@ -1,28 +1,96 @@
 <!doctype html>
 <html lang="fr" data-theme="light">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Soukala · Investis local, partage les revenus</title>
-<meta name="theme-color" content="#1F4D3A"><link rel="manifest" href="manifest.json"><link rel="icon" href="assets/logo.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="theme-color" content="#1F4D3A">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231F4D3A'/%3E%3Ccircle cx='32' cy='28' r='12' fill='%23D9A23B'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/styles/tokens.css"><link rel="stylesheet" href="src/styles/base.css">
+<style>
+:root{--bg:#F6EBDD;--surface:#FFF8EF;--text:#2B1E16;--muted:#6B5444;--primary:#A8452A;--on-primary:#fff;--forest:#1F4D3A;--ochre:#D9A23B;--border:#E0CDB6;--radius:16px;--font-d:'Fraunces',Georgia,serif;--font-b:'Nunito Sans',system-ui,sans-serif}
+[data-theme="dark"]{--bg:#1C1510;--surface:#2A2019;--text:#F3E7D6;--muted:#C9B49B;--primary:#E8895F;--on-primary:#1C1510;--forest:#7FC4A0;--ochre:#E8B94F;--border:#4A3A2D}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.5 var(--font-b);padding-bottom:96px}
+h1,h2,h3{font-family:var(--font-d);margin:.2em 0}
+main{padding:16px;max-width:640px;margin:auto}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:12px 0}
+.btn{min-height:44px;min-width:44px;padding:0 18px;border:0;border-radius:12px;background:var(--primary);color:var(--on-primary);font:700 1rem var(--font-b);cursor:pointer}
+.bar{height:8px;border-radius:99px;background:var(--border);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--forest)}
+.skeleton{height:96px;border-radius:var(--radius);background:linear-gradient(90deg,var(--border),var(--surface),var(--border));background-size:200% 100%;animation:sh 1.2s infinite;margin:12px 0}
+@keyframes sh{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.skeleton{animation:none}}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;align-items:end;background:var(--surface);border-top:1px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;min-height:44px;justify-content:center;color:var(--muted);text-decoration:none;font-size:.75rem}
+nav.tabs a[aria-current="page"]{color:var(--primary);font-weight:700}
+nav.tabs a.fab{background:var(--primary);color:var(--on-primary);width:60px;height:60px;border-radius:50%;margin:-28px auto 0;box-shadow:0 6px 16px #0004;font-weight:700}
+:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+</style>
 </head>
 <body>
 <main id="app" tabindex="-1" aria-live="polite"></main>
 <nav class="tabs" aria-label="Navigation principale">
-<a href="#/projets">Projets</a><a href="#/portfolio">Portfolio</a>
-<a href="#/investir" class="fab" aria-label="Investir">Investir</a>
-<a href="#/portefeuille">Portefeuille</a><a href="#/profil">Profil</a>
+  <a href="#/projets">Projets</a>
+  <a href="#/portfolio">Portfolio</a>
+  <a href="#/investir" class="fab" aria-label="Investir">Investir</a>
+  <a href="#/portefeuille">Portefeuille</a>
+  <a href="#/profil">Profil</a>
 </nav>
-<script type="module">
-import { route, start } from './src/core/router.js';
-import { get, set } from './src/core/store.js';
-document.documentElement.dataset.theme = get().theme;
-['projets','portfolio','investir','portefeuille','profil'].forEach(p => route('/' + p, () => import('./src/pages/home.js')));
-document.addEventListener('route', e => document.querySelectorAll('nav.tabs a').forEach(a =>
-  a.getAttribute('href') === '#' + e.detail ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-start(document.getElementById('app'));
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+<script>
+// Sécurité : échappement HTML
+var MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return MAP[c]; }); }
+function fmt(n) { return new Intl.NumberFormat('fr-FR').format(Math.trunc(n)) + ' FCFA'; }
+
+// Données de démonstration (à remplacer par Supabase)
+var DEMO = [
+  { titre: 'Champs de manioc – Kara', secteur: 'Agriculture', objectif: 5000000, collecte: 3200000, ticket: 10000, rendement: 14 },
+  { titre: 'Kiosques solaires – Bobo-Dioulasso', secteur: 'Énergie', objectif: 8000000, collecte: 6100000, ticket: 25000, rendement: 12 }
+];
+
+var PAGES = {
+  '/projets': renderProjets,
+  '/portfolio': function (el) { simple(el, 'Portfolio', 'Tes investissements apparaîtront ici.'); },
+  '/investir': function (el) { simple(el, 'Investir', 'Choisis un projet et ton montant : bientôt disponible.'); },
+  '/portefeuille': function (el) { simple(el, 'Portefeuille', 'Ton solde et tes dividendes apparaîtront ici.'); },
+  '/profil': function (el) { simple(el, 'Profil', 'Ton compte et tes réglages apparaîtront ici.'); }
+};
+
+function simple(el, titre, texte) {
+  el.innerHTML = '<h1>' + esc(titre) + '</h1><div class="card"><p>' + esc(texte) + '</p></div>';
+}
+
+function renderProjets(el) {
+  el.innerHTML = '<h1>Projets</h1><div class="skeleton"></div><div class="skeleton"></div>';
+  var list = DEMO;
+  if (!list.length) { el.innerHTML = '<h1>Projets</h1><p>Aucun projet pour le moment.</p>'; return; }
+  el.innerHTML = '<h1>Projets</h1>' + list.map(function (p) {
+    var pct = Math.min(100, Math.floor(p.collecte * 100 / p.objectif));
+    return '<article class="card"><h2>' + esc(p.titre) + '</h2><p>' + esc(p.secteur) + ' · dès ' + fmt(p.ticket) + ' · rendement cible ' + p.rendement + ' %</p>' +
+      '<div class="bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + pct + '%"></i></div>' +
+      '<p>' + pct + ' % de ' + fmt(p.objectif) + ' collectés</p></article>';
+  }).join('');
+}
+
+function go() {
+  var path = location.hash.replace(/^#/, '') || '/projets';
+  var el = document.getElementById('app');
+  try { (PAGES[path] || PAGES['/projets'])(el); }
+  catch (e) {
+    el.innerHTML = '<div class="card" role="alert"><p>Une erreur est survenue.</p><button class="btn" id="retry">Réessayer</button></div>';
+    document.getElementById('retry').onclick = go;
+  }
+  document.querySelectorAll('nav.tabs a').forEach(function (a) {
+    if (a.getAttribute('href') === '#' + path) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+}
+addEventListener('hashchange', go);
+go();
 </script>
-</body></html>
+</body>
+</html>
